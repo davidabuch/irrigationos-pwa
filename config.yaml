@@ -1,0 +1,20 @@
+name: IrrigationOS PWA
+version: "0.1.0"
+slug: irrigationos_pwa
+description: Read-only IrrigationOS dashboard
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: manual
+init: false
+homeassistant_api: true
+ports:
+  8102/tcp: null
+ports_description:
+  8102/tcp: HTTP origin (trusted proxy only)
+options:
+  app_password: ""
+schema:
+  app_password: password
+stage: experimental
