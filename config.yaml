@@ -1,5 +1,5 @@
 name: IrrigationOS PWA
-version: "0.1.1"
+version: "0.1.2"
 slug: irrigationos_pwa
 description: Read-only IrrigationOS dashboard
 arch:
