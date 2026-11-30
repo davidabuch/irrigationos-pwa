@@ -12,3 +12,5 @@ jobs:
           node-version: '22'
       - run: node --check public/app.js && node --check public/sw.js && node --check addon.mjs && node --test
       - run: docker build -t irrigationos-pwa:test .
+
+      - run: docker run --rm --entrypoint node irrigationos-pwa:test --input-type=module -e "await import('./server.mjs')"

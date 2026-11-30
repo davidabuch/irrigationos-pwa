@@ -1,0 +1,49 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from '../server.mjs';
+
+test('commissioning route enforces authentication and edit boundaries', async () => {
+  const password = 'test1234';
+  let name = 'Old';
+  let calls = 0;
+  let unavailable = false;
+  const fetcher = async (url, options) => {
+    calls++;
+    assert.equal(url.pathname, '/core/api/irrigationos/commissioning/names');
+    assert.equal(options.headers.Authorization, 'Bearer private-token');
+    assert.equal(options.redirect, 'error');
+    if (unavailable) throw Error('offline');
+    if (options.method === 'GET') return Response.json({zones: [
+      {property_id:'p', zone_id:'z', controller_slot:1, area_slot:1, display_name:name},
+    ]});
+    const edit = JSON.parse(options.body);
+    if (edit.expected_name !== name) return new Response(null, {status:409});
+    name = edit.display_name;
+    return Response.json({display_name:name});
+  };
+  const server = createServer({password, url:'http://supervisor/core', token:'private-token', fetcher});
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port + '/api/commissioning/names';
+    const auth = {Authorization:'Basic '+Buffer.from('irrigation:'+password).toString('base64')};
+    const headers = {...auth, 'Content-Type':'application/json', 'Sec-Fetch-Site':'same-origin', 'X-IrrigationOS-Edit':'1'};
+    const edit = {property_id:'p', zone_id:'z', expected_name:'Old', display_name:'New'};
+    const post = (body, h=headers) => fetch(url,{method:'POST',headers:h,body:JSON.stringify(body)});
+    assert.equal((await fetch(url)).status,401);
+    assert.equal((await post(edit, {})).status,401);
+    assert.equal((await post(edit, {...headers,'Sec-Fetch-Site':'cross-site'})).status,403);
+    assert.equal((await post({...edit,runtime_seconds:60})).status,400);
+    assert.equal((await post({...edit,display_name:' '})).status,400);
+    assert.equal(calls,0);
+    assert.equal((await post(edit)).status,200);
+    assert.equal((await post(edit)).status,409);
+    const readback = await fetch(url,{headers:auth});
+    assert.equal(readback.headers.get('cache-control'),'no-store');
+    assert.equal((await readback.json()).zones[0].display_name,'New');
+    unavailable=true;
+    assert.equal((await post({...edit,expected_name:'New'})).status,503);
+    assert.equal(name,'New');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
