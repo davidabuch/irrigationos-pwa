@@ -1,1 +1,17 @@
 :root{font-family:system-ui,sans-serif;color:#203b30;background:#f4f5ef}*{box-sizing:border-box}body{margin:0}header{background:#183c30;color:#fff;padding:2rem max(1.25rem,calc((100% - 900px)/2));}h1{margin:.4rem 0;font-size:2.4rem}small{letter-spacing:.15em}main{max-width:940px;margin:auto;padding:1.25rem}nav{display:flex;gap:.6rem;margin-bottom:1.5rem}button{font:inherit;border:1px solid #b8c8ba;background:white;color:inherit;border-radius:2rem;padding:.7rem 1rem;cursor:pointer}button[aria-current=true]{background:#183c30;color:white}article{background:white;border:1px solid #dce4d8;border-radius:1.3rem;padding:1.4rem;margin-bottom:1rem}h2,h3{margin-top:0}p{line-height:1.5}.muted{color:#586b60}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+/* Decorative landscape only; controls retain their existing behavior. */
+:root{color:#f8f7ed;background:#203b30;color-scheme:dark}
+body{min-height:100vh;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(12,30,23,.48),rgba(12,30,23,.66)),url("/california-garden.webp") center center/cover no-repeat;pointer-events:none}
+header{background:rgba(16,42,31,.52);border-bottom:1px solid rgba(255,255,255,.22);backdrop-filter:blur(12px)}
+h1{letter-spacing:-.035em;text-shadow:0 2px 12px #10271d}
+article{background:rgba(18,43,32,.84);border:1px solid rgba(235,245,225,.25);box-shadow:0 8px 30px rgba(0,0,0,.18);backdrop-filter:blur(16px)}
+.muted{color:#d2dfd2}
+button{background:#edf2e7;color:#183c30;border-color:#c5d5c4}
+button[aria-current=true]{background:#24543b;color:#fff;border-color:#c6ddbd}
+button:focus-visible,input:focus-visible{outline:3px solid #f6d58b;outline-offset:3px}
+button:disabled{opacity:.6;cursor:not-allowed}
+input{font:inherit;max-width:100%;background:#f7f8f2;color:#183c30;border:1px solid #b8c8ba;border-radius:.5rem;padding:.55rem}
+nav{flex-wrap:wrap}
+@media(max-width:600px){header{padding:1.4rem 1rem}h1{font-size:2rem}main{padding:1rem}article{padding:1rem}.grid{grid-template-columns:minmax(0,1fr)}body::before{background-position:58% center}}
+@media(prefers-reduced-transparency:reduce){article,header{background:#183c30;backdrop-filter:none}}
