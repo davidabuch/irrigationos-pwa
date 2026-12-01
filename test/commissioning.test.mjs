@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from '../server.mjs';
+import {commissioningCreate} from '../commissioning.mjs';
 
 test('commissioning route enforces authentication and edit boundaries', async () => {
   const password = 'test1234';
@@ -58,4 +59,19 @@ test('creation rejects invalid input before upstream request', async () => {
       assert.equal((await fetch(url,{method:'POST',headers,body:JSON.stringify(input)})).status,400);
     }
   } finally {await new Promise(resolve=>server.close(resolve))}
+});
+
+test('creation transport checks identity and propagates conflict', async () => {
+  const input={area_slot:4,display_name:'Garden'};
+  const profile={property_id:'property.primary',zone_id:'zone.4',controller_slot:1,area_slot:4,display_name:'Garden'};
+  const config={url:'http://supervisor/core',token:'fixture',fetcher:async(url,options)=>{
+    assert.equal(url.pathname,'/core/api/irrigationos/commissioning/create');
+    assert.equal(options.method,'POST');
+    assert.deepEqual(JSON.parse(options.body),input);
+    return Response.json(profile);
+  }};
+  assert.deepEqual(await commissioningCreate(config,input),{status:200,body:profile});
+  assert.equal((await commissioningCreate({...config,fetcher:async()=>Response.json({...profile,area_slot:5})},input)).status,503);
+  assert.equal((await commissioningCreate({...config,fetcher:async()=>new Response(null,{status:409})},input)).status,409);
+  assert.equal((await commissioningCreate({...config,fetcher:async()=>{throw Error('offline')}},input)).status,503);
 });
