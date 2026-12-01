@@ -23,3 +23,5 @@ button{background:linear-gradient(140deg,#ffffff36,#c4e9bd1e);border:1px solid #
 button[aria-current=true]{background:linear-gradient(135deg,#c6edb88a,#31784a66);border-color:#e1f5d5;box-shadow:inset 0 1px #ffffff80,0 3px 12px #001b1244}
 .muted{color:#f0f5eb}
 @media(prefers-reduced-transparency:reduce){article,header{background:#183c30;backdrop-filter:none;-webkit-backdrop-filter:none}button,button[aria-current=true]{background:#284f39;backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+.activity-footer{display:flex;justify-content:center;margin-top:2rem;padding:1rem 0;border-top:1px solid #ffffff26}.logout-link{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#e2e9df;font-size:.85rem;text-decoration:underline;text-underline-offset:.2em;padding:.75rem 1rem;min-height:44px}.logout-link:hover{color:#fff}
