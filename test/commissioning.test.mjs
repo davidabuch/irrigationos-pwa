@@ -28,7 +28,9 @@ test('commissioning route enforces authentication and edit boundaries', async ()
   try {
     const url = 'http://127.0.0.1:' + server.address().port + '/api/commissioning/names';
     const auth = {Authorization:'Basic '+Buffer.from('irrigation:'+password).toString('base64')};
-    const headers = {...auth, 'Content-Type':'application/json', 'Sec-Fetch-Site':'same-origin', 'X-IrrigationOS-Edit':'1'};
+    const login=await rawFetch(new URL('/api/login',url),{method:'POST',headers:{'Content-Type':'application/json','Sec-Fetch-Site':'same-origin','X-IrrigationOS-Edit':'1'},body:JSON.stringify({password})});
+    assert.equal(login.status,204);
+    const headers = {Cookie:login.headers.get('set-cookie').split(';')[0], 'Content-Type':'application/json', 'Sec-Fetch-Site':'same-origin', 'X-IrrigationOS-Edit':'1'};
     const edit = {property_id:'p', zone_id:'z', expected_name:'Old', display_name:'New'};
     const post = (body, h=headers) => rawFetch(url,{method:'POST',headers:h,body:JSON.stringify(body)});
     assert.equal((await rawFetch(url)).status,401);
@@ -55,7 +57,9 @@ test('creation rejects invalid input before upstream request', async () => {
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try {
     const url='http://127.0.0.1:'+server.address().port+'/api/commissioning/create';
-    const headers={Authorization:'Basic '+Buffer.from('irrigation:test1234').toString('base64'),'Content-Type':'application/json','Sec-Fetch-Site':'same-origin','X-IrrigationOS-Edit':'1'};
+    const login=await rawFetch(new URL('/api/login',url),{method:'POST',headers:{'Content-Type':'application/json','Sec-Fetch-Site':'same-origin','X-IrrigationOS-Edit':'1'},body:JSON.stringify({password:'test1234'})});
+    assert.equal(login.status,204);
+    const headers={Cookie:login.headers.get('set-cookie').split(';')[0],'Content-Type':'application/json','Sec-Fetch-Site':'same-origin','X-IrrigationOS-Edit':'1'};
     for(const input of [{area_slot:0,display_name:'Garden'},{area_slot:4,display_name:' '},{area_slot:4,display_name:'Garden',runtime_seconds:30}]){
       assert.equal((await rawFetch(url,{method:'POST',headers,body:JSON.stringify(input)})).status,400);
     }
