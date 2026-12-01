@@ -47,3 +47,15 @@ test('commissioning route enforces authentication and edit boundaries', async ()
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('creation rejects invalid input before upstream request', async () => {
+  const server=createServer({password:'test1234',fetcher:async()=>{assert.fail('unexpected upstream request')}});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try {
+    const url='http://127.0.0.1:'+server.address().port+'/api/commissioning/create';
+    const headers={Authorization:'Basic '+Buffer.from('irrigation:test1234').toString('base64'),'Content-Type':'application/json','Sec-Fetch-Site':'same-origin','X-IrrigationOS-Edit':'1'};
+    for(const input of [{area_slot:0,display_name:'Garden'},{area_slot:4,display_name:' '},{area_slot:4,display_name:'Garden',runtime_seconds:30}]){
+      assert.equal((await fetch(url,{method:'POST',headers,body:JSON.stringify(input)})).status,400);
+    }
+  } finally {await new Promise(resolve=>server.close(resolve))}
+});
