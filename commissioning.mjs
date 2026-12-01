@@ -32,3 +32,29 @@ export async function commissioningNames({url, token, fetcher = fetch}, edit) {
     return {status: 503, body: {error: 'Commissioning unavailable'}};
   }
 }
+
+export async function commissioningCreate({url, token, fetcher = fetch}, input) {
+  if (!url || !token) return {status: 503, body: {error: 'Commissioning unavailable'}};
+  try {
+    const base = new URL(url);
+    if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) throw Error();
+    const endpoint = new URL(base.pathname.replace(/\/$/, '') + '/api/irrigationos/commissioning/create', base);
+    const response = await fetcher(endpoint, {
+      method: 'POST',
+      headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+      body: JSON.stringify(input),
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return {
+      status: [400, 409].includes(response.status) ? response.status : 503,
+      body: {error: 'Creation rejected; refresh before retrying'},
+    };
+    const {property_id, zone_id, controller_slot, area_slot, display_name} = await response.json();
+    if (property_id !== 'property.primary' || zone_id !== 'zone.' + input.area_slot ||
+        controller_slot !== 1 || area_slot !== input.area_slot || display_name !== input.display_name.trim()) throw Error();
+    return {status: 200, body: {property_id, zone_id, controller_slot, area_slot, display_name}};
+  } catch {
+    return {status: 503, body: {error: 'Creation outcome unavailable; refresh before retrying'}};
+  }
+}

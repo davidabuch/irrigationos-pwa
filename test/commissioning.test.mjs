@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from '../server.mjs';
+import {commissioningCreate} from '../commissioning.mjs';
 
 test('commissioning route enforces authentication and edit boundaries', async () => {
   const password = 'test1234';
@@ -46,4 +47,31 @@ test('commissioning route enforces authentication and edit boundaries', async ()
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
+});
+
+test('creation rejects invalid input before upstream request', async () => {
+  const server=createServer({password:'test1234',fetcher:async()=>{assert.fail('unexpected upstream request')}});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try {
+    const url='http://127.0.0.1:'+server.address().port+'/api/commissioning/create';
+    const headers={Authorization:'Basic '+Buffer.from('irrigation:test1234').toString('base64'),'Content-Type':'application/json','Sec-Fetch-Site':'same-origin','X-IrrigationOS-Edit':'1'};
+    for(const input of [{area_slot:0,display_name:'Garden'},{area_slot:4,display_name:' '},{area_slot:4,display_name:'Garden',runtime_seconds:30}]){
+      assert.equal((await fetch(url,{method:'POST',headers,body:JSON.stringify(input)})).status,400);
+    }
+  } finally {await new Promise(resolve=>server.close(resolve))}
+});
+
+test('creation transport checks identity and propagates conflict', async () => {
+  const input={area_slot:4,display_name:'Garden'};
+  const profile={property_id:'property.primary',zone_id:'zone.4',controller_slot:1,area_slot:4,display_name:'Garden'};
+  const config={url:'http://supervisor/core',token:'fixture',fetcher:async(url,options)=>{
+    assert.equal(url.pathname,'/core/api/irrigationos/commissioning/create');
+    assert.equal(options.method,'POST');
+    assert.deepEqual(JSON.parse(options.body),input);
+    return Response.json(profile);
+  }};
+  assert.deepEqual(await commissioningCreate(config,input),{status:200,body:profile});
+  assert.equal((await commissioningCreate({...config,fetcher:async()=>Response.json({...profile,area_slot:5})},input)).status,503);
+  assert.equal((await commissioningCreate({...config,fetcher:async()=>new Response(null,{status:409})},input)).status,409);
+  assert.equal((await commissioningCreate({...config,fetcher:async()=>{throw Error('offline')}},input)).status,503);
 });
